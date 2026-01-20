@@ -1,0 +1,192 @@
+# AlphaMate A股特殊规则配置
+# 处理A股市场的各种边缘案例和特殊规则
+
+# ============================================================
+# 涨跌停规则
+# ============================================================
+price_limits:
+  # 主板 (上海主板、深圳主板)
+  main_board:
+    limit_ratio: 0.10     # 10%
+    exchanges: ["SH", "SZ"]
+    prefix_exclude: ["688", "300", "8"]  # 排除科创板、创业板、北交所
+
+  # 科创板 (688开头)
+  star_market:
+    limit_ratio: 0.20     # 20%
+    prefix: "688"
+    exchange: "SH"
+
+  # 创业板 (300开头)
+  chinext:
+    limit_ratio: 0.20     # 20%
+    prefix: "300"
+    exchange: "SZ"
+
+  # 北交所 (8开头)
+  bse:
+    limit_ratio: 0.30     # 30%
+    prefix: "8"
+    exchange: "BJ"
+
+  # ST股票
+  st:
+    limit_ratio: 0.05     # 5%
+    name_pattern: "ST"    # 股票名称包含ST
+
+  # *ST股票
+  st_delisting:
+    limit_ratio: 0.05     # 5%
+    name_pattern: "*ST"
+
+  # 新股首日
+  ipo_first_day:
+    limit_ratio: null     # 无涨跌停限制
+    description: "新股上市首日无涨跌停，需要特殊处理"
+
+# ============================================================
+# 交易时间
+# ============================================================
+trading_sessions:
+  # 集合竞价 (只能挂单，不能撤单)
+  call_auction:
+    morning:
+      start: "09:15"
+      end: "09:25"
+      cancelable_until: "09:20"  # 9:20后不能撤单
+    closing:
+      start: "14:57"
+      end: "15:00"
+      cancelable: false
+
+  # 连续竞价
+  continuous_trading:
+    morning:
+      start: "09:30"
+      end: "11:30"
+    afternoon:
+      start: "13:00"
+      end: "14:57"       # 14:57后进入收盘集合竞价
+
+  # 盘后固定价格交易 (仅科创板/创业板)
+  after_hours:
+    enabled_boards: ["star_market", "chinext"]
+    start: "15:05"
+    end: "15:30"
+    price_type: "closing_price"  # 以收盘价成交
+
+# ============================================================
+# T+1规则
+# ============================================================
+settlement:
+  # T+1 交割
+  type: "T+1"
+
+  # 当日买入不可卖
+  same_day_sell: false
+
+  # 可用资金更新时间
+  available_cash_update: "next_trading_day_open"
+
+  # 可卖持仓更新时间
+  available_position_update: "next_trading_day_open"
+
+# ============================================================
+# 最小交易单位
+# ============================================================
+lot_size:
+  # 标准手数
+  standard: 100           # 100股为1手
+
+  # 零股卖出 (可以卖出不足100股的持仓)
+  odd_lot_sell: true
+
+  # 零股买入 (不允许)
+  odd_lot_buy: false
+
+  # 科创板/创业板最小申报单位
+  star_chinext_min: 200   # 200股起
+
+# ============================================================
+# 交易费用
+# ============================================================
+fees:
+  # 印花税 (卖出时收取)
+  stamp_duty:
+    rate: 0.0005          # 0.05%
+    direction: "sell"     # 仅卖出
+
+  # 佣金 (双向收取)
+  commission:
+    rate: 0.00025         # 0.025%
+    min_amount: 5         # 最低5元
+    direction: "both"
+
+  # 过户费 (上海市场)
+  transfer_fee:
+    rate: 0.00001         # 0.001%
+    exchange: "SH"
+    direction: "both"
+
+  # 经手费
+  handling_fee:
+    rate: 0.0000487       # 0.00487%
+    direction: "both"
+
+  # 证管费
+  regulatory_fee:
+    rate: 0.00002         # 0.002%
+    direction: "both"
+
+# ============================================================
+# 特殊股票标识
+# ============================================================
+special_stocks:
+  # 风险警示股票
+  risk_warning:
+    - pattern: "ST"
+    - pattern: "*ST"
+    - pattern: "S"        # 未股改
+
+  # 退市整理期
+  delisting:
+    - pattern: "退"
+
+  # 暂停上市
+  suspended:
+    check_realtime: true  # 需要实时检查
+
+# ============================================================
+# 合规要求 (2024年程序化交易管理规定)
+# ============================================================
+compliance:
+  # 高频交易红线
+  high_frequency_limits:
+    max_orders_per_second: 300
+    max_orders_per_day: 20000
+
+  # 系统应保持的安全裕度
+  safety_margin:
+    target_orders_per_day: 100   # 目标：远低于红线
+
+  # 异常交易监控
+  abnormal_trading:
+    - large_cancel_ratio         # 大额撤单比例
+    - concentrated_trading       # 集中交易
+    - self_dealing               # 自成交
+
+# ============================================================
+# 数据源特殊处理
+# ============================================================
+data_source:
+  # AkShare 数据字段映射
+  akshare:
+    ticker_format: "{code}.{exchange}"  # 如: 600519.SH
+    limit_up_field: "涨停价"
+    limit_down_field: "跌停价"
+
+  # 实时行情刷新频率
+  quote_refresh_interval: 3     # 秒
+
+  # 历史数据缓存时间
+  history_cache_minutes: 5

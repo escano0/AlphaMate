@@ -1,0 +1,122 @@
+# AlphaMate 风控规则配置
+# 所有规则均为硬编码熔断规则，不可被Agent绕过
+
+# ============================================================
+# 仓位控制
+# ============================================================
+position:
+  # 单只股票最大仓位比例
+  single_stock_max_ratio: 0.30        # 30%
+
+  # 总仓位上限
+  total_position_max_ratio: 0.90      # 90%
+
+  # 隔夜持仓上限 (收盘时检查)
+  overnight_position_max_ratio: 0.60  # 60%
+
+# ============================================================
+# 单笔交易限制
+# ============================================================
+trade:
+  # 单笔交易最大金额比例 (相对总资产)
+  single_trade_max_ratio: 0.05        # 5%
+
+  # 同一股票下单间隔 (秒)
+  same_stock_interval_seconds: 300    # 5分钟
+
+  # 单日最大交易次数
+  daily_trade_count_limit: 10
+
+# ============================================================
+# 亏损控制
+# ============================================================
+loss:
+  # 单日最大回撤
+  daily_max_drawdown: 0.02            # 2%
+
+  # 触发强制平仓的回撤阈值
+  force_liquidation_drawdown: 0.02    # 2%
+
+  # 连续亏损暂停
+  consecutive_loss_count: 3           # 连续3笔亏损
+  consecutive_loss_pause_minutes: 60  # 暂停60分钟
+
+  # 止损比例 (用于规则兜底策略)
+  default_stop_loss_ratio: 0.05       # 5%
+
+# ============================================================
+# API与系统保护
+# ============================================================
+system:
+  # API连续失败触发系统挂起
+  api_failure_threshold: 3
+
+  # API超时阈值 (秒)
+  api_timeout_seconds: 3
+
+  # 订单超时后必须查询状态
+  order_status_check_required: true
+
+  # LLM连续失败触发降级
+  llm_failure_threshold: 3
+
+# ============================================================
+# 事件触发阈值 (默认值，可按板块覆盖)
+# ============================================================
+event_triggers:
+  # 量能突增倍数
+  volume_spike:
+    default: 3.0
+    star_market: 4.0      # 科创板
+    chinext: 4.0          # 创业板
+    bse: 5.0              # 北交所
+
+  # 价格急动阈值 (1分钟涨跌幅)
+  price_surge:
+    default: 0.02         # 2%
+    star_market: 0.04     # 4%
+    chinext: 0.04         # 4%
+    bse: 0.05             # 5%
+
+  # 逼近涨跌停阈值
+  near_limit_threshold: 0.01  # 距离涨跌停 1%
+
+  # 大单异动阈值 (元)
+  large_order_threshold: 500000  # 50万
+
+  # 板块联动触发数量
+  sector_correlation_count: 3
+
+  # 事件防抖时间 (秒)
+  debounce_seconds: 300   # 5分钟
+
+# ============================================================
+# 紧急事件定义
+# ============================================================
+urgency:
+  # CRITICAL级别 (跳过Researcher，直接执行)
+  critical:
+    - near_limit           # 逼近涨跌停
+    - circuit_breaker      # 熔断触发
+
+  # URGENT级别 (跳过Researcher，快速决策)
+  urgent:
+    - position_plunge      # 持仓急跌 > 3%
+    - risk_warning         # 风控预警
+
+# ============================================================
+# 告警配置
+# ============================================================
+alerts:
+  # 启用的告警渠道
+  channels:
+    - log                  # 日志
+    # - wechat             # 微信 (待实现)
+    # - sms                # 短信 (待实现)
+
+  # 触发告警的事件
+  events:
+    - daily_drawdown_exceeded
+    - api_failure
+    - llm_degraded
+    - force_liquidation
