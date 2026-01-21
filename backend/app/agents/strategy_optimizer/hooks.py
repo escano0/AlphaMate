@@ -77,7 +77,7 @@ async def pre_tool_safety_check(
                     "permissionDecision": "deny",
                     "permissionDecisionReason": (
                         "用户尚未批准应用变更。"
-                        "请先让用户明确确认（如"是的，请应用"）后再执行。"
+                        '请先让用户明确确认（如"是的，请应用"）后再执行。'
                     ),
                 }
             }

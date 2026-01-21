@@ -9,8 +9,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import optimizer
-from .websockets import optimizer_ws
+from .api import decisions, optimizer, portfolio, quotes, trades
+from .services.event_bus import get_event_bus
+from .websockets import optimizer_ws, realtime
+from .websockets.realtime import setup_event_bus_integration, teardown_event_bus_integration
 
 # 配置日志
 logging.basicConfig(
@@ -25,9 +27,27 @@ async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     # 启动时
     logger.info("AlphaMate backend starting...")
+
+    # 启动事件总线
+    event_bus = get_event_bus()
+    await event_bus.start()
+    logger.info("EventBus started")
+
+    # 设置 WebSocket 与事件总线的集成
+    setup_event_bus_integration()
+    logger.info("Realtime WebSocket integrated with EventBus")
+
     yield
+
     # 关闭时
     logger.info("AlphaMate backend shutting down...")
+
+    # 清理事件总线集成
+    teardown_event_bus_integration()
+
+    # 停止事件总线
+    await event_bus.stop()
+    logger.info("EventBus stopped")
 
 
 # 创建 FastAPI 应用
@@ -50,6 +70,11 @@ app.add_middleware(
 # 注册路由
 app.include_router(optimizer.router)
 app.include_router(optimizer_ws.router)
+app.include_router(realtime.router)
+app.include_router(portfolio.router)
+app.include_router(trades.router)
+app.include_router(decisions.router)
+app.include_router(quotes.router)
 
 
 @app.get("/")

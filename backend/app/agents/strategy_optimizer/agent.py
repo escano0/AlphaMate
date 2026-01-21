@@ -240,7 +240,7 @@ class StrategyOptimizerAgent:
             if not self.hook_context.user_approved:
                 yield Message(
                     type="text",
-                    content="在应用变更前，我需要您的明确确认。请说"是的，请应用"来确认。",
+                    content='在应用变更前，我需要您的明确确认。请说"是的，请应用"来确认。',
                 )
             else:
                 yield Message(type="text", content="好的，正在应用变更...")
