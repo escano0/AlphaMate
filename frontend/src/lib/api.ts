@@ -2,6 +2,8 @@
  * API Client - 后端API调用
  */
 
+import { useAuthStore } from "@/stores/auth";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 // 通用请求函数
@@ -11,15 +13,23 @@ async function request<T>(
 ): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
 
+  // Get token from auth store (non-reactive access)
+  const token = useAuthStore.getState().token;
+
   const response = await fetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
       ...options.headers,
     },
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      // Token expired or invalid, logout user
+      useAuthStore.getState().logout();
+    }
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail || `API Error: ${response.status}`);
   }
@@ -251,4 +261,53 @@ export async function getPortfolioHistory(days?: number): Promise<PortfolioHisto
   const query = days ? `?days=${days}` : "";
   const response = await request<PortfolioHistoryResponse>(`/api/portfolio/history${query}`);
   return response.history;
+}
+
+// ============ Watchlist API ============
+
+export interface WatchlistItem {
+  id: number;
+  ticker: string;
+  name: string | null;
+  notes: string | null;
+  alert_enabled: boolean;
+  alert_price_upper: number | null;
+  alert_price_lower: number | null;
+  price: number | null;
+  change_pct: number | null;
+}
+
+export interface WatchlistResponse {
+  items: WatchlistItem[];
+  total: number;
+}
+
+export async function getWatchlist(): Promise<WatchlistResponse> {
+  return request<WatchlistResponse>("/api/watchlist");
+}
+
+export async function addToWatchlist(ticker: string, notes?: string): Promise<WatchlistItem> {
+  return request<WatchlistItem>("/api/watchlist", {
+    method: "POST",
+    body: JSON.stringify({ ticker, notes }),
+  });
+}
+
+export async function removeFromWatchlist(ticker: string): Promise<void> {
+  await request(`/api/watchlist/${ticker}`, { method: "DELETE" });
+}
+
+export async function updateWatchlistItem(
+  ticker: string,
+  updates: {
+    notes?: string;
+    alert_enabled?: boolean;
+    alert_price_upper?: number;
+    alert_price_lower?: number;
+  }
+): Promise<WatchlistItem> {
+  return request<WatchlistItem>(`/api/watchlist/${ticker}`, {
+    method: "PUT",
+    body: JSON.stringify(updates),
+  });
 }
