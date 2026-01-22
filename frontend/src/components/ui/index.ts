@@ -10,3 +10,5 @@ export { QuotePanel } from "./QuotePanel";
 export { TradeList } from "./TradeList";
 export { NewsPanel } from "./NewsPanel";
 export { EquityCurve } from "./EquityCurve";
+export { WatchlistPanel } from "./WatchlistPanel";
+export { Header } from "./Header";

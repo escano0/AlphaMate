@@ -13,6 +13,7 @@ import {
   TradeList,
   NewsPanel,
   EquityCurve,
+  WatchlistPanel,
 } from "@/components/ui";
 
 export default function DashboardPage() {
@@ -72,15 +73,18 @@ export default function DashboardPage() {
       </div>
 
       {/* 底部区域 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 交易记录 */}
         <div className="card">
-          <h2 className="text-lg font-semibold mb-4">最近交易</h2>
+          <h2 className="text-lg font-semibold mb-4">Recent Trades</h2>
           <TradeList limit={5} showPagination={false} />
         </div>
 
         {/* 新闻舆情 */}
         <NewsPanel />
+
+        {/* Watchlist */}
+        <WatchlistPanel />
       </div>
     </div>
   );
