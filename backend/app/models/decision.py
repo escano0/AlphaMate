@@ -61,6 +61,14 @@ class Decision(Base):
         nullable=False
     )
 
+    # Foreign key to user
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
     # Stock info
     ticker: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
 
@@ -111,7 +119,7 @@ class Decision(Base):
 
     # Indexes
     __table_args__ = (
-        Index("ix_decisions_market_ticker", "market_id", "ticker"),
+        Index("ix_decisions_user_market_ticker", "user_id", "market_id", "ticker"),
         Index("ix_decisions_risk_decision", "risk_decision"),
         Index("ix_decisions_created_at", "created_at"),
     )
