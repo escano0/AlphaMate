@@ -22,6 +22,9 @@ dependencies = [
     "backtrader>=1.9.78",
     "langgraph>=0.0.30",
     "openai>=1.10.0",
+    # Auth dependencies
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
 ]
 
 [project.optional-dependencies]
