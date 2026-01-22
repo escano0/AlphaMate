@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +22,13 @@ class UserRegister(BaseModel):
     username: str
     email: EmailStr
     password: str
-    full_name: str | None = None
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if len(v) < 6:
+            raise ValueError("Password must be at least 6 characters")
+        return v
 
 
 class UserResponse(BaseModel):
@@ -77,7 +83,6 @@ async def register(
         username=user_data.username,
         email=user_data.email,
         hashed_password=hash_password(user_data.password),
-        full_name=user_data.full_name,
     )
 
     db.add(user)

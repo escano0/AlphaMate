@@ -12,7 +12,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,7 +35,6 @@ export default function RegisterPage() {
         username,
         email,
         password,
-        full_name: fullName || undefined,
       });
       router.push("/");
     } catch {
@@ -81,17 +79,6 @@ export default function RegisterPage() {
               className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
               required
               autoComplete="email"
-            />
-          </div>
-
-          <div>
-            <label className="block text-gray-300 mb-2">Full Name</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
-              autoComplete="name"
             />
           </div>
 

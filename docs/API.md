@@ -134,8 +134,7 @@ curl http://localhost:8000/health
 |------|------|------|------|
 | username | string | 是 | 用户名 (唯一) |
 | email | string | 是 | 邮箱 (唯一) |
-| password | string | 是 | 密码 |
-| full_name | string | 否 | 全名 |
+| password | string | 是 | 密码 (最少6位) |
 
 **请求示例:**
 ```bash
@@ -144,8 +143,7 @@ curl -X POST http://localhost:8000/api/auth/register \
   -d '{
     "username": "trader1",
     "email": "trader1@example.com",
-    "password": "secure123",
-    "full_name": "张三"
+    "password": "secure123"
   }'
 ```
 
@@ -155,7 +153,7 @@ curl -X POST http://localhost:8000/api/auth/register \
     "id": 1,
     "username": "trader1",
     "email": "trader1@example.com",
-    "full_name": "张三",
+    "full_name": null,
     "is_active": true,
     "initial_capital": 100000.0,
     "cash": 100000.0,
@@ -173,6 +171,19 @@ curl -X POST http://localhost:8000/api/auth/register \
 ```json
 {
     "detail": "Email already registered"
+}
+```
+
+**错误响应 (HTTP 422 - 密码太短):**
+```json
+{
+    "detail": [
+        {
+            "type": "value_error",
+            "loc": ["body", "password"],
+            "msg": "Value error, Password must be at least 6 characters"
+        }
+    ]
 }
 ```
 
