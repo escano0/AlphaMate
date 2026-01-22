@@ -14,6 +14,7 @@ from app.models.decision import (
     TradingMode,
 )
 from app.models.user import User
+from app.models.watchlist import Watchlist
 
 __all__ = [
     "Market",
@@ -27,4 +28,5 @@ __all__ = [
     "TriggerType",
     "TradingMode",
     "User",
+    "Watchlist",
 ]
