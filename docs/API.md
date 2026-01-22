@@ -20,27 +20,43 @@
 | GET | `/` | 应用信息 |
 | GET | `/health` | 健康检查 |
 
+### 认证 API 🔐
+| 方法 | 端点 | 说明 | 认证 |
+|------|------|------|------|
+| POST | `/api/auth/register` | 用户注册 | 否 |
+| POST | `/api/auth/login` | 用户登录 | 否 |
+| GET | `/api/auth/me` | 获取当前用户 | 是 |
+| POST | `/api/auth/logout` | 用户登出 | 是 |
+
+### 自选股 API 🔐
+| 方法 | 端点 | 说明 | 认证 |
+|------|------|------|------|
+| GET | `/api/watchlist` | 获取自选列表 | 是 |
+| POST | `/api/watchlist` | 添加自选股 | 是 |
+| PUT | `/api/watchlist/{ticker}` | 更新自选股 | 是 |
+| DELETE | `/api/watchlist/{ticker}` | 删除自选股 | 是 |
+
 ### 投资组合 API
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| GET | `/api/portfolio` | 获取投资组合 |
-| GET | `/api/portfolio/history` | 获取历史曲线 |
+| 方法 | 端点 | 说明 | 认证 |
+|------|------|------|------|
+| GET | `/api/portfolio` | 获取投资组合 | 可选 |
+| GET | `/api/portfolio/history` | 获取历史曲线 | 可选 |
 
 ### 交易 API
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| GET | `/api/trades` | 获取交易列表 |
-| GET | `/api/trades/{id}` | 获取交易详情 |
-| POST | `/api/trades` | 创建交易 |
+| 方法 | 端点 | 说明 | 认证 |
+|------|------|------|------|
+| GET | `/api/trades` | 获取交易列表 | 可选 |
+| GET | `/api/trades/{id}` | 获取交易详情 | 可选 |
+| POST | `/api/trades` | 创建交易 | 可选 |
 
 ### 决策 API
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| GET | `/api/decisions` | 获取决策列表 |
-| GET | `/api/decisions/{id}` | 获取决策详情 |
-| POST | `/api/decisions/analyze` | 触发 AI 分析 |
-| POST | `/api/decisions/{id}/approve` | 批准决策 |
-| POST | `/api/decisions/{id}/reject` | 拒绝决策 |
+| 方法 | 端点 | 说明 | 认证 |
+|------|------|------|------|
+| GET | `/api/decisions` | 获取决策列表 | 可选 |
+| GET | `/api/decisions/{id}` | 获取决策详情 | 可选 |
+| POST | `/api/decisions/analyze` | 触发 AI 分析 | 可选 |
+| POST | `/api/decisions/{id}/approve` | 批准决策 | 可选 |
+| POST | `/api/decisions/{id}/reject` | 拒绝决策 | 可选 |
 
 ### 行情 API
 | 方法 | 端点 | 说明 |
@@ -55,6 +71,11 @@
 | WS | `/ws/realtime` | 实时推送连接 |
 | GET | `/ws/realtime/status` | 连接状态 |
 | GET | `/ws/realtime/event-types` | 事件类型列表 |
+
+> **认证说明**:
+> - 🔐 标记的 API 需要认证
+> - "可选" 表示支持认证但非必须，认证后返回用户专属数据
+> - 未认证时使用全局模拟器数据 (Phase 1 兼容)
 
 ---
 
@@ -99,15 +120,422 @@ curl http://localhost:8000/health
 
 ---
 
+## 认证 API 🔐
+
+认证使用 JWT (JSON Web Token) Bearer Token 方式。登录成功后获取 token，后续请求在 Header 中携带 `Authorization: Bearer <token>`。
+
+### POST /api/auth/register - 用户注册
+
+注册新用户账号。
+
+**请求体:**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| username | string | 是 | 用户名 (唯一) |
+| email | string | 是 | 邮箱 (唯一) |
+| password | string | 是 | 密码 |
+| full_name | string | 否 | 全名 |
+
+**请求示例:**
+```bash
+curl -X POST http://localhost:8000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "trader1",
+    "email": "trader1@example.com",
+    "password": "secure123",
+    "full_name": "张三"
+  }'
+```
+
+**成功响应 (HTTP 201):**
+```json
+{
+    "id": 1,
+    "username": "trader1",
+    "email": "trader1@example.com",
+    "full_name": "张三",
+    "is_active": true,
+    "initial_capital": 100000.0,
+    "cash": 100000.0,
+    "created_at": "2026-01-22T10:00:00.000000"
+}
+```
+
+**错误响应 (HTTP 400):**
+```json
+{
+    "detail": "Username already registered"
+}
+```
+
+```json
+{
+    "detail": "Email already registered"
+}
+```
+
+---
+
+### POST /api/auth/login - 用户登录
+
+用户登录获取访问令牌。使用 OAuth2 密码流 (表单数据)。
+
+**请求体 (form-data):**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| username | string | 是 | 用户名 |
+| password | string | 是 | 密码 |
+
+**请求示例:**
+```bash
+curl -X POST http://localhost:8000/api/auth/login \
+  -d "username=trader1&password=secure123"
+```
+
+**成功响应:**
+```json
+{
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token_type": "bearer",
+    "user": {
+        "id": 1,
+        "username": "trader1",
+        "email": "trader1@example.com",
+        "full_name": "张三",
+        "is_active": true,
+        "initial_capital": 100000.0,
+        "cash": 100000.0,
+        "created_at": "2026-01-22T10:00:00.000000"
+    }
+}
+```
+
+**错误响应 (HTTP 401):**
+```json
+{
+    "detail": "Incorrect username or password"
+}
+```
+
+**错误响应 (HTTP 403):**
+```json
+{
+    "detail": "User account is disabled"
+}
+```
+
+---
+
+### GET /api/auth/me - 获取当前用户
+
+获取当前登录用户信息。
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求示例:**
+```bash
+curl http://localhost:8000/api/auth/me \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+**成功响应:**
+```json
+{
+    "id": 1,
+    "username": "trader1",
+    "email": "trader1@example.com",
+    "full_name": "张三",
+    "is_active": true,
+    "initial_capital": 100000.0,
+    "cash": 95000.0,
+    "created_at": "2026-01-22T10:00:00.000000"
+}
+```
+
+**错误响应 (HTTP 401):**
+```json
+{
+    "detail": "Could not validate credentials"
+}
+```
+
+---
+
+### POST /api/auth/logout - 用户登出
+
+用户登出 (客户端需自行删除 token)。
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求示例:**
+```bash
+curl -X POST http://localhost:8000/api/auth/logout \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+**成功响应:**
+```json
+{
+    "message": "Successfully logged out"
+}
+```
+
+---
+
+## 自选股 API 🔐
+
+自选股 (Watchlist) API 用于管理用户关注的股票列表。所有端点需要认证。
+
+自选股列表中的股票将作为 AI 决策分析的股票池，当调用 `/api/decisions/analyze` 时不指定 ticker，系统将分析用户自选股中的所有股票。
+
+### GET /api/watchlist - 获取自选列表
+
+获取当前用户的自选股列表。
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求示例:**
+```bash
+curl http://localhost:8000/api/watchlist \
+  -H "Authorization: Bearer <token>"
+```
+
+**响应字段:**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| items | array | 自选股列表 |
+| total | int | 总数量 |
+
+**自选股项字段:**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | int | 自选股ID |
+| ticker | string | 股票代码 |
+| name | string | 股票名称 |
+| notes | string | 用户备注 |
+| alert_enabled | bool | 是否启用价格提醒 |
+| alert_price_upper | float | 价格上限提醒 |
+| alert_price_lower | float | 价格下限提醒 |
+| price | float | 当前价格 (可选) |
+| change_pct | float | 涨跌幅 (可选) |
+
+**响应示例:**
+```json
+{
+    "items": [
+        {
+            "id": 1,
+            "ticker": "000001.SZ",
+            "name": "平安银行",
+            "notes": "银行龙头，长期持有",
+            "alert_enabled": true,
+            "alert_price_upper": 12.0,
+            "alert_price_lower": 9.0,
+            "price": 10.50,
+            "change_pct": 1.45
+        },
+        {
+            "id": 2,
+            "ticker": "600519.SH",
+            "name": "贵州茅台",
+            "notes": null,
+            "alert_enabled": false,
+            "alert_price_upper": null,
+            "alert_price_lower": null,
+            "price": 1850.0,
+            "change_pct": -0.32
+        }
+    ],
+    "total": 2
+}
+```
+
+---
+
+### POST /api/watchlist - 添加自选股
+
+添加股票到自选列表。
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求体:**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| ticker | string | 是 | 股票代码 |
+| notes | string | 否 | 用户备注 |
+
+**请求示例:**
+```bash
+curl -X POST http://localhost:8000/api/watchlist \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ticker": "000001.SZ",
+    "notes": "银行龙头，长期持有"
+  }'
+```
+
+**成功响应 (HTTP 201):**
+```json
+{
+    "id": 1,
+    "ticker": "000001.SZ",
+    "name": null,
+    "notes": "银行龙头，长期持有",
+    "alert_enabled": false,
+    "alert_price_upper": null,
+    "alert_price_lower": null,
+    "price": null,
+    "change_pct": null
+}
+```
+
+**错误响应 (HTTP 400):**
+```json
+{
+    "detail": "Stock 000001.SZ already in watchlist"
+}
+```
+
+---
+
+### PUT /api/watchlist/{ticker} - 更新自选股
+
+更新自选股的备注或价格提醒设置。
+
+**路径参数:**
+
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| ticker | string | 股票代码 |
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求体:**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| notes | string | 否 | 用户备注 |
+| alert_enabled | bool | 否 | 是否启用价格提醒 |
+| alert_price_upper | float | 否 | 价格上限提醒 |
+| alert_price_lower | float | 否 | 价格下限提醒 |
+
+**请求示例:**
+```bash
+curl -X PUT http://localhost:8000/api/watchlist/000001.SZ \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "notes": "等待突破",
+    "alert_enabled": true,
+    "alert_price_upper": 12.0,
+    "alert_price_lower": 9.0
+  }'
+```
+
+**成功响应:**
+```json
+{
+    "id": 1,
+    "ticker": "000001.SZ",
+    "name": null,
+    "notes": "等待突破",
+    "alert_enabled": true,
+    "alert_price_upper": 12.0,
+    "alert_price_lower": 9.0,
+    "price": null,
+    "change_pct": null
+}
+```
+
+**错误响应 (HTTP 404):**
+```json
+{
+    "detail": "Stock 000001.SZ not in watchlist"
+}
+```
+
+---
+
+### DELETE /api/watchlist/{ticker} - 删除自选股
+
+从自选列表中移除股票。
+
+**路径参数:**
+
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| ticker | string | 股票代码 |
+
+**请求头:**
+```
+Authorization: Bearer <access_token>
+```
+
+**请求示例:**
+```bash
+curl -X DELETE http://localhost:8000/api/watchlist/000001.SZ \
+  -H "Authorization: Bearer <token>"
+```
+
+**成功响应:**
+```json
+{
+    "message": "Removed 000001.SZ from watchlist"
+}
+```
+
+**错误响应 (HTTP 404):**
+```json
+{
+    "detail": "Stock 000001.SZ not in watchlist"
+}
+```
+
+---
+
 ## 投资组合 API
+
+> **认证说明**: 支持可选认证。认证后返回用户专属持仓数据，未认证返回全局模拟器数据。
 
 ### GET /api/portfolio - 获取投资组合
 
 获取当前投资组合摘要和持仓列表。
 
+**请求头 (可选):**
+```
+Authorization: Bearer <access_token>
+```
+
 **请求示例:**
 ```bash
+# 未认证 - 返回全局模拟器数据
 curl http://localhost:8000/api/portfolio
+
+# 已认证 - 返回用户专属数据
+curl http://localhost:8000/api/portfolio \
+  -H "Authorization: Bearer <token>"
 ```
 
 **响应字段:**
@@ -221,9 +649,16 @@ curl http://localhost:8000/api/portfolio/history?days=7
 
 ## 交易 API
 
+> **认证说明**: 支持可选认证。认证后返回用户专属交易记录，未认证返回全局模拟器数据。
+
 ### GET /api/trades - 获取交易列表
 
 获取交易记录列表。
+
+**请求头 (可选):**
+```
+Authorization: Bearer <access_token>
+```
 
 **请求参数:**
 
@@ -387,9 +822,18 @@ curl -X POST http://localhost:8000/api/trades \
 
 ## 决策 API
 
+> **认证说明**: 支持可选认证。认证后返回用户专属决策记录，未认证返回全局模拟器数据。
+>
+> **自选股集成**: 认证后调用 `/api/decisions/analyze` 时不指定 ticker，系统将分析用户自选股列表中的所有股票。
+
 ### GET /api/decisions - 获取决策列表
 
 获取 AI 决策历史记录。
+
+**请求头 (可选):**
+```
+Authorization: Bearer <access_token>
+```
 
 **请求参数:**
 
@@ -514,25 +958,38 @@ curl http://localhost:8000/api/decisions/1
 
 ### POST /api/decisions/analyze - 触发 AI 分析
 
-触发对指定股票的 AI 分析，生成交易建议。
+触发对指定股票或自选股列表的 AI 分析，生成交易建议。
+
+**请求头 (可选):**
+```
+Authorization: Bearer <access_token>
+```
 
 **请求参数:**
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| ticker | string | 是 | 股票代码 (Query参数) |
+| ticker | string | 可选 | 股票代码 (Query参数)，不指定时分析自选股 |
+
+> **注意**: 认证后不指定 ticker 参数时，系统将分析用户自选股列表中的所有股票。
 
 **请求示例:**
 ```bash
+# 分析指定股票
 curl -X POST "http://localhost:8000/api/decisions/analyze?ticker=000001.SZ"
+
+# 分析自选股列表 (需认证)
+curl -X POST "http://localhost:8000/api/decisions/analyze" \
+  -H "Authorization: Bearer <token>"
 ```
 
 **处理流程:**
-1. 获取股票实时行情
-2. 获取当前持仓上下文
-3. 调用 ResearcherAgent 进行分析
-4. 风控审核
-5. 保存决策记录
+1. 确定分析股票: 指定 ticker 或用户自选股列表
+2. 获取股票实时行情
+3. 获取当前持仓上下文
+4. 调用 ResearcherAgent 进行分析
+5. 风控审核
+6. 保存决策记录 (认证后关联用户)
 
 **响应字段:**
 
@@ -1027,7 +1484,10 @@ curl http://localhost:8000/ws/realtime/event-types
 | 状态码 | 说明 |
 |--------|------|
 | 200 | 成功 |
-| 400 | 请求错误 (参数无效、风控拒绝等) |
+| 201 | 创建成功 |
+| 400 | 请求错误 (参数无效、风控拒绝、重复数据等) |
+| 401 | 未授权 (未登录或 token 无效) |
+| 403 | 禁止访问 (账号被禁用) |
 | 404 | 资源不存在 |
 | 422 | 验证错误 |
 | 500 | 服务器内部错误 |
@@ -1046,6 +1506,19 @@ curl http://localhost:8000/ws/realtime/event-types
         "error": "错误类型",
         "reason": "详细原因"
     }
+}
+```
+
+**认证相关错误:**
+```json
+{
+    "detail": "Could not validate credentials"
+}
+```
+
+```json
+{
+    "detail": "User account is disabled"
 }
 ```
 
@@ -1083,3 +1556,6 @@ A股股票代码格式: `{6位数字}.{交易所后缀}`
 2. **涨跌停**: 主板 ±10%，科创板/创业板 ±20%
 3. **交易数量**: 必须为 100 股的整数倍 (1手 = 100股)
 4. **模拟盘**: 当前为 Phase 1 模拟盘模式，不涉及真实交易
+5. **多用户支持**: 系统支持多用户，每个用户有独立的持仓、交易记录和自选股列表
+6. **认证机制**: 使用 JWT Bearer Token 认证，token 有效期 7 天
+7. **自选股与决策**: 用户自选股列表与 AI 决策分析集成，支持批量分析自选股
