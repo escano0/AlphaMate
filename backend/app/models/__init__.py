@@ -13,6 +13,7 @@ from app.models.decision import (
     TriggerType,
     TradingMode,
 )
+from app.models.user import User
 
 __all__ = [
     "Market",
@@ -25,4 +26,5 @@ __all__ = [
     "RiskDecision",
     "TriggerType",
     "TradingMode",
+    "User",
 ]
