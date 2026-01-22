@@ -1,5 +1,5 @@
 # AlphaMate API Module
 
-from . import decisions, news, portfolio, quotes, trades
+from . import auth, decisions, news, portfolio, quotes, trades
 
-__all__ = ["portfolio", "trades", "decisions", "quotes", "news"]
+__all__ = ["auth", "portfolio", "trades", "decisions", "quotes", "news"]

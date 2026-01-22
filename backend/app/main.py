@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import decisions, news, optimizer, portfolio, quotes, trades
+from .api import auth, decisions, news, optimizer, portfolio, quotes, trades
 from .services.event_bus import get_event_bus
 from .websockets import optimizer_ws, realtime
 from .websockets.realtime import setup_event_bus_integration, teardown_event_bus_integration
@@ -68,6 +68,7 @@ app.add_middleware(
 )
 
 # 注册路由
+app.include_router(auth.router)
 app.include_router(optimizer.router)
 app.include_router(optimizer_ws.router)
 app.include_router(realtime.router)
