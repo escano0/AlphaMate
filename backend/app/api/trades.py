@@ -21,18 +21,52 @@ class TradeRequest(BaseModel):
 
 
 @router.get("")
-async def get_trades(limit: int = 50):
+async def get_trades(
+    page: int = 1,
+    page_size: int = 50,
+    ticker: str = None,
+    direction: str = None,
+    limit: int = None,  # Backward compatibility
+):
     """
     Get trade history.
 
     Args:
-        limit: Maximum number of trades to return
+        page: Page number (starting from 1)
+        page_size: Number of items per page
+        ticker: Optional ticker to filter
+        direction: Optional direction to filter (BUY/SELL)
+        limit: Backward compatibility param
 
     Returns:
-        List of recent trades
+        Paginated list of recent trades
     """
-    trades = simulator.get_trades(limit=limit)
-    return {"trades": trades}
+    # Use limit for backward compatibility if specified
+    if limit is not None:
+        page_size = limit
+        page = 1
+
+    all_trades = simulator.get_trades(limit=0)  # Get all trades
+
+    # Apply filters
+    filtered = all_trades
+    if ticker:
+        filtered = [t for t in filtered if t.get("ticker") == ticker]
+    if direction:
+        filtered = [t for t in filtered if t.get("direction") == direction]
+
+    # Pagination
+    total = len(filtered)
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated = filtered[start:end]
+
+    return {
+        "trades": paginated,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
 
 
 @router.get("/{trade_id}")

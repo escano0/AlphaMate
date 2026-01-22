@@ -21,11 +21,9 @@ export class RealtimeClient {
   private url: string;
 
   constructor(url?: string) {
-    this.url =
-      url ||
-      (typeof window !== "undefined"
-        ? `ws://${window.location.host}/ws/realtime`
-        : "ws://localhost:8000/ws/realtime");
+    // WebSocket needs to connect directly to backend (8000), not frontend (3000)
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/ws/realtime";
+    this.url = url || wsUrl;
   }
 
   /**

@@ -19,18 +19,52 @@ router = APIRouter(prefix="/api/decisions", tags=["decisions"])
 
 
 @router.get("")
-async def get_decisions(limit: int = 50):
+async def get_decisions(
+    page: int = 1,
+    page_size: int = 50,
+    status: str = None,
+    action: str = None,
+    limit: int = None,  # Backward compatibility
+):
     """
     Get AI decision history.
 
     Args:
-        limit: Maximum number of decisions to return
+        page: Page number (starting from 1)
+        page_size: Number of items per page
+        status: Optional status filter (pending/approved/rejected)
+        action: Optional action filter (BUY/SELL/HOLD)
+        limit: Backward compatibility param
 
     Returns:
-        List of recent decisions
+        Paginated list of recent decisions
     """
-    recent = decisions[-limit:] if limit and len(decisions) > limit else decisions
-    return {"decisions": list(reversed(recent))}
+    # Use limit for backward compatibility if specified
+    if limit is not None:
+        page_size = limit
+        page = 1
+
+    all_decisions = list(reversed(decisions))
+
+    # Apply filters
+    filtered = all_decisions
+    if status:
+        filtered = [d for d in filtered if d.get("status") == status]
+    if action:
+        filtered = [d for d in filtered if d.get("action") == action]
+
+    # Pagination
+    total = len(filtered)
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated = filtered[start:end]
+
+    return {
+        "decisions": paginated,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
 
 
 @router.get("/{decision_id}")

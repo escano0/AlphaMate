@@ -67,7 +67,7 @@ export function TradeList({
       <div className="space-y-2">
         {trades.map((trade) => {
           const isBuy = trade.direction === "BUY";
-          const statusConfig = {
+          const statusConfig: Record<string, { label: string; color: string }> = {
             FILLED: {
               label: "已成交",
               color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
@@ -82,7 +82,8 @@ export function TradeList({
             },
           };
 
-          const status = statusConfig[trade.status];
+          // 后端模拟器所有交易都是立即成交的，默认为 FILLED
+          const status = statusConfig[trade.status || "FILLED"];
 
           return (
             <div
@@ -106,11 +107,13 @@ export function TradeList({
                 <div>
                   <div className="flex items-center space-x-2">
                     <span className="font-medium text-gray-900 dark:text-white">
-                      {trade.name}
+                      {trade.name || trade.ticker}
                     </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {trade.ticker}
-                    </span>
+                    {trade.name && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {trade.ticker}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center space-x-2 text-xs text-gray-500 dark:text-gray-400">
                     <span>{formatRelativeTime(trade.created_at)}</span>

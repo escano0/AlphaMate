@@ -14,19 +14,39 @@ async def get_portfolio():
 
     Returns:
         Portfolio summary with cash, positions, and P&L
+        Format matches frontend PortfolioResponse interface
     """
     portfolio = simulator.get_portfolio_summary()
 
     # Calculate additional metrics
     position_count = len(portfolio["positions"])
+    positions_value = portfolio["total_assets"] - portfolio["cash"]
 
-    return {
+    # Build summary object matching frontend interface
+    summary = {
+        "total_value": portfolio["total_assets"],
         "cash": portfolio["cash"],
-        "total_assets": portfolio["total_assets"],
+        "positions_value": positions_value,
         "total_profit_loss": portfolio["total_profit_loss"],
         "total_profit_loss_pct": portfolio["total_profit_loss_pct"],
+        "today_profit_loss": portfolio.get("today_profit_loss", portfolio["total_profit_loss"]),
+        "today_profit_loss_pct": portfolio.get("today_profit_loss_pct", portfolio["total_profit_loss_pct"]),
         "position_count": position_count,
-        "positions": portfolio["positions"],
+    }
+
+    # Add weight to each position
+    positions = []
+    for pos in portfolio["positions"]:
+        pos_with_weight = {**pos}
+        if portfolio["total_assets"] > 0:
+            pos_with_weight["weight"] = (pos.get("market_value", 0) / portfolio["total_assets"]) * 100
+        else:
+            pos_with_weight["weight"] = 0
+        positions.append(pos_with_weight)
+
+    return {
+        "summary": summary,
+        "positions": positions,
     }
 
 

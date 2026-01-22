@@ -1,0 +1,135 @@
+# =============================================================================
+# AlphaMate Docker Compose Configuration
+# =============================================================================
+# Usage:
+#   docker compose up -d              # Start all services
+#   docker compose up -d --build      # Rebuild and start
+#   docker compose logs -f backend    # Follow backend logs
+#   docker compose down               # Stop all services
+#   docker compose down -v            # Stop and remove volumes
+#
+# Data Initialization:
+#   docker compose --profile init up init-data
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Redis - Cache and Message Broker
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: alphamate-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - alphamate-network
+
+  # ---------------------------------------------------------------------------
+  # Backend - Python FastAPI
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: alphamate-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ALPHAMATE_ENV=production
+      - ALPHAMATE_DATABASE_URL=sqlite+aiosqlite:////app/data/alphamate.db
+      - ALPHAMATE_REDIS_URL=redis://redis:6379/0
+      - ALPHAMATE_DEEPSEEK_API_KEY=${ALPHAMATE_DEEPSEEK_API_KEY:-}
+      - ALPHAMATE_DEEPSEEK_BASE_URL=${ALPHAMATE_DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}
+      - ALPHAMATE_DATA_DIR=/app/data
+      - ALPHAMATE_CONFIG_DIR=/app/config
+      - ALPHAMATE_INITIAL_CAPITAL=${ALPHAMATE_INITIAL_CAPITAL:-100000}
+      - ALPHAMATE_TRADING_MODE=${ALPHAMATE_TRADING_MODE:-manual}
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - alphamate-network
+
+  # ---------------------------------------------------------------------------
+  # Frontend - Next.js
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://backend:8000
+    container_name: alphamate-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - alphamate-network
+
+  # ---------------------------------------------------------------------------
+  # Data Initializer - One-time job for seeding data
+  # ---------------------------------------------------------------------------
+  init-data:
+    build:
+      context: .
+      dockerfile: docker/init/Dockerfile
+    container_name: alphamate-init
+    environment:
+      - ALPHAMATE_DATABASE_URL=sqlite:////app/data/alphamate.db
+      - ALPHAMATE_DATA_DIR=/app/data
+      - INIT_FETCH_KLINES=${INIT_FETCH_KLINES:-true}
+      - INIT_KLINE_DAYS=${INIT_KLINE_DAYS:-180}
+      - INIT_TOP_STOCKS=${INIT_TOP_STOCKS:-300}
+      - INIT_BATCH_SIZE=${INIT_BATCH_SIZE:-100}
+      - INIT_DELAY_SECONDS=${INIT_DELAY_SECONDS:-0.2}
+    volumes:
+      - ./data:/app/data
+    profiles:
+      - init
+    networks:
+      - alphamate-network
+
+# -----------------------------------------------------------------------------
+# Networks
+# -----------------------------------------------------------------------------
+networks:
+  alphamate-network:
+    driver: bridge
+
+# -----------------------------------------------------------------------------
+# Volumes
+# -----------------------------------------------------------------------------
+volumes:
+  redis_data:
+    driver: local
