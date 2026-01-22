@@ -65,6 +65,20 @@ class Settings(BaseSettings):
         description="DeepSeek API base URL",
     )
 
+    # JWT Settings
+    jwt_secret_key: str = Field(
+        default="your-secret-key-change-in-production",
+        description="Secret key for JWT token signing",
+    )
+    jwt_algorithm: str = Field(
+        default="HS256",
+        description="JWT signing algorithm",
+    )
+    jwt_access_token_expire_minutes: int = Field(
+        default=60 * 24,  # 24 hours
+        description="JWT access token expiration time in minutes",
+    )
+
     # Trading configuration
     initial_capital: float = Field(
         default=100000.0,
