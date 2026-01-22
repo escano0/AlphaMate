@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Index
+from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -27,6 +27,14 @@ class Position(Base):
         String(20),
         ForeignKey("markets.id"),
         nullable=False
+    )
+
+    # Foreign key to user
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
     )
 
     # Stock info
@@ -56,7 +64,8 @@ class Position(Base):
 
     # Indexes
     __table_args__ = (
-        Index("ix_positions_market_ticker", "market_id", "ticker"),
+        UniqueConstraint("user_id", "market_id", "ticker", name="uq_user_position"),
+        Index("ix_positions_user_market_ticker", "user_id", "market_id", "ticker"),
     )
 
     @property
