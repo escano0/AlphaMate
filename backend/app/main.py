@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, decisions, news, optimizer, portfolio, quotes, trades
+from .api import auth, decisions, news, optimizer, portfolio, quotes, trades, watchlist
 from .services.event_bus import get_event_bus
 from .websockets import optimizer_ws, realtime
 from .websockets.realtime import setup_event_bus_integration, teardown_event_bus_integration
@@ -77,6 +77,7 @@ app.include_router(trades.router)
 app.include_router(decisions.router)
 app.include_router(quotes.router)
 app.include_router(news.router)
+app.include_router(watchlist.router)
 
 
 @app.get("/")
