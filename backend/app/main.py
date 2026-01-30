@@ -10,6 +10,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api import auth, decisions, news, optimizer, portfolio, quotes, trades, watchlist
+from .core.config import settings
+from .core.database import get_session_factory, init_db
+from .services.cache import get_cache_manager
 from .services.event_bus import get_event_bus
 from .websockets import optimizer_ws, realtime
 from .websockets.realtime import setup_event_bus_integration, teardown_event_bus_integration
@@ -27,6 +30,18 @@ async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     # 启动时
     logger.info("AlphaMate backend starting...")
+
+    # 初始化数据库（包括缓存表）
+    await init_db()
+    logger.info("Database initialized")
+
+    # 初始化缓存管理器
+    cache_manager = get_cache_manager()
+    await cache_manager.initialize(
+        redis_url=settings.redis_url,
+        db_session_factory=get_session_factory(),
+    )
+    logger.info("CacheManager initialized")
 
     # 启动事件总线
     event_bus = get_event_bus()
@@ -48,6 +63,10 @@ async def lifespan(app: FastAPI):
     # 停止事件总线
     await event_bus.stop()
     logger.info("EventBus stopped")
+
+    # 关闭缓存管理器
+    await cache_manager.close()
+    logger.info("CacheManager closed")
 
 
 # 创建 FastAPI 应用

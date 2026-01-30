@@ -15,6 +15,7 @@ from app.models.decision import (
 )
 from app.models.user import User
 from app.models.watchlist import Watchlist
+from app.models.cache import StockQuote, StockInfo, StockKline
 
 __all__ = [
     "Market",
@@ -29,4 +30,8 @@ __all__ = [
     "TradingMode",
     "User",
     "Watchlist",
+    # L3 Cache models
+    "StockQuote",
+    "StockInfo",
+    "StockKline",
 ]

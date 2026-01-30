@@ -78,6 +78,70 @@ class QuoteService:
         """
         return self.client.get_realtime_quote(ticker)
 
+    def get_quote_with_fallback(self, ticker: str) -> Optional[dict]:
+        """获取行情，实时行情失败时回退到历史K线.
+
+        Args:
+            ticker: 股票代码
+
+        Returns:
+            行情数据字典，包含 price, name, change_pct 等字段
+            如果都获取失败返回 None
+
+        Notes:
+            1. 首先尝试获取实时行情
+            2. 如果失败，从历史K线获取最近收盘价
+            3. 股票名称通过 stock_info 获取
+        """
+        # 先尝试实时行情
+        quote = self.get_quote(ticker)
+        if quote:
+            return quote
+
+        # 实时行情失败，尝试从K线获取
+        try:
+            klines = self.get_klines(ticker, period="daily", limit=2)
+            if klines and len(klines) >= 1:
+                latest = klines[-1]  # 最新一根K线
+                prev_close = klines[-2]["close"] if len(klines) >= 2 else latest["close"]
+
+                # 计算涨跌幅
+                change_pct = ((latest["close"] - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+
+                # 尝试获取股票名称
+                stock_name = None
+                try:
+                    stock_name = self.client.get_stock_name(ticker)
+                except Exception:
+                    pass
+
+                return {
+                    "ticker": ticker,
+                    "name": stock_name,
+                    "price": latest["close"],
+                    "open": latest["open"],
+                    "high": latest["high"],
+                    "low": latest["low"],
+                    "close": prev_close,
+                    "volume": latest.get("volume", 0),
+                    "amount": latest.get("amount", 0),
+                    "change": latest["close"] - prev_close,
+                    "change_pct": round(change_pct, 2),
+                    "limit_up": None,
+                    "limit_down": None,
+                    "timestamp": latest.get("date"),
+                    "source": "kline",  # 标记数据来源
+                    # K线数据不包含基本面，设为None
+                    "turnover_rate": None,
+                    "pe_ratio": None,
+                    "pb_ratio": None,
+                    "market_cap": None,
+                }
+        except Exception:
+            pass
+
+        return None
+
     def get_batch_quotes(self, tickers: list[str]) -> dict[str, dict]:
         """批量获取行情.
 
@@ -119,6 +183,17 @@ class QuoteService:
             Delegates to AkShareClient.get_klines()
         """
         return self.client.get_klines(ticker, period, limit)
+
+    def get_industry(self, ticker: str) -> Optional[str]:
+        """获取股票所属行业.
+
+        Args:
+            ticker: 股票代码
+
+        Returns:
+            行业名称，如果获取失败返回 None
+        """
+        return self.client.get_stock_industry(ticker)
 
     def check_near_limit(self, ticker: str, threshold: float = 0.01) -> dict:
         """检查是否逼近涨跌停.

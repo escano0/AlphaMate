@@ -72,4 +72,7 @@ Researcher (DeepSeek-R1) → Risk Manager (DeepSeek-V3) → Executor (规则引�
 - [ ] 事件触发机制阈值持续优化
 - [ ] Agent Prompt根据实战效果迭代
 - [ ] 情绪因子模型优化
+
+## Reference
 - api端点的详细内容被记录在 @docs/API.md
+- 涉及到相关三级缓存请参考 /docs/unicache-design.md

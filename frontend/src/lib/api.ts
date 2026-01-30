@@ -273,8 +273,16 @@ export interface WatchlistItem {
   alert_enabled: boolean;
   alert_price_upper: number | null;
   alert_price_lower: number | null;
+  // 实时行情
   price: number | null;
   change_pct: number | null;
+  volume: number | null;           // 成交量
+  turnover_rate: number | null;    // 换手率
+  // 基本面数据
+  pe_ratio: number | null;         // 市盈率
+  pb_ratio: number | null;         // 市净率
+  market_cap: number | null;       // 总市值 (元)
+  industry: string | null;         // 所属行业
 }
 
 export interface WatchlistResponse {
@@ -300,10 +308,10 @@ export async function removeFromWatchlist(ticker: string): Promise<void> {
 export async function updateWatchlistItem(
   ticker: string,
   updates: {
-    notes?: string;
+    notes?: string | null;
     alert_enabled?: boolean;
-    alert_price_upper?: number;
-    alert_price_lower?: number;
+    alert_price_upper?: number | null;
+    alert_price_lower?: number | null;
   }
 ): Promise<WatchlistItem> {
   return request<WatchlistItem>(`/api/watchlist/${ticker}`, {
